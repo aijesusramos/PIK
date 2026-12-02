@@ -96,6 +96,8 @@ public sealed class AlmacenamientoCifrado(IAlmacenamientoFotos interno, ClaveFot
 
     public void Eliminar(string rutaRelativa) => interno.Eliminar(rutaRelativa);
 
+    public void EliminarUsuario(Guid usuarioId) => interno.EliminarUsuario(usuarioId);
+
     private byte[] Cifrar(ReadOnlySpan<byte> claro, string ruta)
     {
         var salida = new byte[LargoEncabezado + LargoNonce + claro.Length + LargoTag];

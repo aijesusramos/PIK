@@ -113,3 +113,12 @@ Authorization: Bearer {{token}}
 ### 11. Descargar la imagen como archivo
 GET {{host}}/api/fotos/{{fotoId}}/archivo?descargar=true
 Authorization: Bearer {{token}}
+
+### 12. Eliminar el rollo con todas sus fotos (cualquier estado) -> 204. No se puede deshacer.
+DELETE {{host}}/api/rollos/{{rolloId}}
+Authorization: Bearer {{token}}
+
+### 13. Eliminar MI CUENTA con todos sus rollos y fotos -> 204. No se puede deshacer.
+### Después, el mismo token responde 401.
+DELETE {{host}}/api/auth/yo
+Authorization: Bearer {{token}}

@@ -3,11 +3,24 @@
 /// La URL de la API se puede cambiar sin tocar el código:
 ///   flutter run -d chrome --dart-define=API_URL=http://localhost:5292
 ///   flutter run --dart-define=API_URL=http://192.168.1.50:5292   (teléfono físico)
+///
+/// En producción la API sirve también la app web desde su mismo dominio, así que se
+/// compila con API_URL vacío (lo hace publicar.ps1) y la app llama a su propio origen.
 class Config {
   static const apiUrl = String.fromEnvironment(
     'API_URL',
     defaultValue: 'http://localhost:5292',
   );
+
+  /// URL base para las peticiones. Vacía = el mismo origen de la página (solo tiene sentido
+  /// en web: Uri.base es la dirección de la página, p. ej. https://pik.ejemplo.com).
+  static String get urlApi => urlApiPara(apiUrl, Uri.base);
+
+  /// Separada de [urlApi] para poder probarla sin compilar con otro --dart-define.
+  static String urlApiPara(String configurada, Uri pagina) {
+    if (configurada.isNotEmpty) return configurada;
+    return pagina.origin;
+  }
 
   /// Client ID de OAuth de tipo "Aplicación web" (Google Cloud → Credenciales).
   /// Lo usan las tres plataformas:

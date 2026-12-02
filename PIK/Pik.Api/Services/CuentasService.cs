@@ -5,11 +5,23 @@ using Pik.Api.Models;
 
 namespace Pik.Api.Services;
 
-/// <summary>Inicio de sesión con Google: encontrar, vincular o crear la cuenta de PIK.</summary>
-public class CuentasService(PikDbContext db)
+/// <summary>Cuentas de PIK: iniciar sesión con Google (encontrar, vincular o crear) y eliminar.</summary>
+public class CuentasService(PikDbContext db, IAlmacenamientoFotos almacen)
 {
     private const int LargoMinimoUsuario = 3;
     private const int LargoMaximoUsuario = 50;
+
+    /// <summary>
+    /// Elimina la cuenta y TODO lo suyo: rollos, fotos, dispositivos y notificaciones
+    /// (en cascada en la base) y la carpeta de sus fotos en disco. No se puede deshacer.
+    /// Sus JWT dejan de servir de inmediato (Program.cs revisa que el usuario exista).
+    /// Si después vuelve a entrar con Google, se crea una cuenta nueva y vacía.
+    /// </summary>
+    public async Task EliminarAsync(Guid usuarioId)
+    {
+        var borrados = await db.Usuarios.Where(u => u.Id == usuarioId).ExecuteDeleteAsync();
+        if (borrados > 0) almacen.EliminarUsuario(usuarioId);
+    }
 
     /// <summary>
     /// Devuelve el usuario de PIK para una cuenta de Google ya validada:

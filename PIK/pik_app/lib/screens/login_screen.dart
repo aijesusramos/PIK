@@ -21,6 +21,9 @@ import '../widgets/tarjeta_rollo.dart';
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
+  /// Logo que se muestra arriba del inicio de sesión (512×512, esquinas redondeadas).
+  static const rutaLogo = 'assets/iconos/logo.png';
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -112,9 +115,23 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Center(child: IconoRollo(filtro: FiltroRollo.original, tamano: 150)),
-                      const Center(child: TextoGrabado('PIK', tamano: 44)),
-                      const SizedBox(height: 10),
+                      // Logo de la app (ya incluye "PIK"). Si faltara el archivo, el diseño anterior.
+                      Center(
+                        child: Image.asset(
+                          LoginScreen.rutaLogo,
+                          width: 170,
+                          height: 170,
+                          semanticLabel: 'PIK',
+                          filterQuality: FilterQuality.medium,
+                          errorBuilder: (_, _, _) => const Column(
+                            children: [
+                              IconoRollo(filtro: FiltroRollo.original, tamano: 150),
+                              TextoGrabado('PIK', tamano: 44),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
                       const Text(
                         'Toma fotos como en un rollo:\nlas verás cuando se revelen.',
                         textAlign: TextAlign.center,

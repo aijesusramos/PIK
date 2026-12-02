@@ -35,6 +35,49 @@ class PanelRollo extends StatefulWidget {
 
 class _PanelRolloState extends State<PanelRollo> {
   bool _cerrando = false;
+  bool _eliminando = false;
+
+  Future<void> _eliminar() async {
+    final rollo = _rollo;
+    final fotos = rollo.fotosTomadas == 1 ? 'su foto' : 'sus ${rollo.fotosTomadas} fotos';
+    final detalle = switch (rollo.estado) {
+      EstadoRollo.activo => 'Se borrará con $fotos.',
+      EstadoRollo.enCola || EstadoRollo.revelando =>
+        'Se borrará con $fotos antes de que se revelen: nunca podrás verlas.',
+      EstadoRollo.revelado => 'Se borrará con $fotos, también de la galería.',
+    };
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('¿Eliminar "${rollo.titulo}"?'),
+        content: Text('$detalle No se puede deshacer.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true || !mounted) return;
+
+    final navegador = Navigator.of(context);
+    final mensajes = ScaffoldMessenger.of(context);
+    setState(() => _eliminando = true);
+    try {
+      await widget.misRollos.eliminar(rollo);
+      navegador.pop();
+      mensajes.showSnackBar(SnackBar(content: Text('"${rollo.titulo}" se eliminó.')));
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _eliminando = false);
+      mensajes.showSnackBar(SnackBar(content: Text(e.mensaje)));
+    }
+  }
 
   Rollo get _rollo {
     for (final r in widget.misRollos.rollos) {
@@ -117,6 +160,15 @@ class _PanelRolloState extends State<PanelRollo> {
                 ),
                 const SizedBox(height: 20),
                 ..._estado(rollo, tema),
+                const SizedBox(height: 12),
+                TextButton.icon(
+                  onPressed: _cerrando || _eliminando ? null : _eliminar,
+                  style: TextButton.styleFrom(foregroundColor: tema.colorScheme.error),
+                  icon: _eliminando
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.delete_outline),
+                  label: const Text('Eliminar rollo'),
+                ),
               ],
             ),
           ),

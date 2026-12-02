@@ -1,3 +1,4 @@
+import 'package:flutter/painting.dart' show AssetImage;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -5,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:pik_app/api/api_client.dart';
 import 'package:pik_app/main.dart';
 import 'package:pik_app/models/modelos.dart';
+import 'package:pik_app/screens/login_screen.dart';
 import 'package:pik_app/services/auth_service.dart';
 import 'package:pik_app/services/inicio_google.dart';
 import 'package:pik_app/services/rollos_service.dart';
@@ -58,7 +60,7 @@ void main() {
     await tester.pump();
 
     // Es la pantalla de login (con o sin Client ID de Google configurado en config.dart).
-    expect(find.text('PIK'), findsOneWidget);
+    expect(find.image(const AssetImage(LoginScreen.rutaLogo)), findsOneWidget);
     expect(find.textContaining('se crea tu cuenta con tu correo de Google'), findsOneWidget);
   });
 }

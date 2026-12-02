@@ -45,7 +45,9 @@ public record ResultadoFoto(Foto Foto, bool Creada);
 public class RolloService(
     PikDbContext db,
     IAlmacenamientoFotos almacen,
-    IOptions<ReveladoOptions> opciones)
+    IOptions<ReveladoOptions> opciones,
+    IOptions<AlmacenamientoOptions> opcionesAlmacen,
+    ILogger<RolloService> log)
 {
     // ---------- Crear ----------
 
@@ -127,6 +129,8 @@ public class RolloService(
         if (tomadas >= (int)rollo.Capacidad)
             throw new ReglaNegocioException("El rollo ya está lleno.");
 
+        await ValidarCuotaAsync(rollo.UsuarioId, nueva.Original.TamanoBytes + nueva.Revelada.TamanoBytes);
+
         var foto = new Foto
         {
             Id = nueva.Id,
@@ -167,6 +171,64 @@ public class RolloService(
         }
 
         return new ResultadoFoto(foto, Creada: true);
+    }
+
+    /// <summary>
+    /// Espacio máximo por usuario (Almacenamiento:CuotaMegasPorUsuario). Cuenta las dos
+    /// versiones de cada foto. Se valida dentro de la transacción de AgregarFotoAsync.
+    /// </summary>
+    private async Task ValidarCuotaAsync(Guid usuarioId, long bytesNuevos)
+    {
+        var megas = opcionesAlmacen.Value.CuotaMegasPorUsuario;
+        if (megas <= 0) return; // sin límite
+
+        var cuota = (long)(megas * 1024 * 1024);
+        var usados = await db.Fotos
+            .Where(f => f.Rollo.UsuarioId == usuarioId)
+            .SumAsync(f => f.TamanoBytes + (f.TamanoBytesRevelada ?? 0));
+
+        if (usados + bytesNuevos > cuota)
+            throw new ReglaNegocioException(
+                $"Llegaste al límite de espacio de tu cuenta ({megas:0.#} MB). " +
+                "Elimina algún rollo para seguir tomando fotos.");
+    }
+
+    // ---------- Eliminar ----------
+
+    /// <summary>
+    /// Elimina un rollo con todas sus fotos (en la base y en disco). Se permite en cualquier
+    /// estado. Si se estaba revelando, su lugar queda libre y el siguiente de la cola empieza
+    /// AHORA (no antes: ProcesarReveladosAsync toma como libre "ahora" un lugar que no liberó
+    /// un rollo terminado), así ningún rollo se revela antes de tiempo.
+    /// </summary>
+    public async Task EliminarAsync(Rollo rollo)
+    {
+        var rutas = await db.Fotos
+            .Where(f => f.RolloId == rollo.Id)
+            .Select(f => new { f.RutaArchivo, f.RutaRevelada })
+            .ToListAsync();
+        var liberaLugar = rollo.Estado == EstadoRollo.Revelando;
+
+        // Las fotos se borran en cascada (FK Foto → Rollo); las notificaciones quedan sin rollo.
+        db.Rollos.Remove(rollo);
+        await db.SaveChangesAsync();
+
+        // Primero la base, luego los archivos: si borrar un archivo falla, queda un archivo
+        // huérfano (cifrado e inaccesible), nunca una foto en la base sin su archivo.
+        foreach (var r in rutas)
+        {
+            try
+            {
+                almacen.Eliminar(r.RutaArchivo);
+                if (r.RutaRevelada is not null) almacen.Eliminar(r.RutaRevelada);
+            }
+            catch (IOException ex)
+            {
+                log.LogWarning(ex, "No se pudo borrar un archivo del rollo {RolloId}", rollo.Id);
+            }
+        }
+
+        if (liberaLugar) await ProcesarReveladosAsync(DateTime.UtcNow);
     }
 
     // ---------- Cerrar ----------

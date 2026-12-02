@@ -57,6 +57,12 @@ class AuthService extends ChangeNotifier {
     await _guardarSesion(json);
   }
 
+  /// Elimina la cuenta en el servidor (rollos, fotos, todo) y cierra la sesión.
+  Future<void> eliminarCuenta() async {
+    await _api.delete('/api/auth/yo');
+    await cerrarSesion();
+  }
+
   Future<void> cerrarSesion() async {
     _api.token = null;
     usuario = null;

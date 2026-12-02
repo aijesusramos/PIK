@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Pik.Api.Contracts;
 using Pik.Api.Data;
 using Pik.Api.Models;
@@ -24,6 +25,7 @@ public class AuthController(
     ILogger<AuthController> log) : ControllerBase
 {
     [HttpPost("google")]
+    [EnableRateLimiting(LimitesOptions.Login)]
     public async Task<ActionResult<AuthRespuesta>> Google(LoginGoogleSolicitud solicitud)
     {
         DatosGoogle? datos;
@@ -69,6 +71,17 @@ public class AuthController(
         var usuario = await db.Usuarios.FindAsync(id);
         if (usuario is null) return Unauthorized();
         return Ok(new UsuarioRespuesta(usuario.Id, usuario.Email, usuario.NombreUsuario));
+    }
+
+    /// <summary>Elimina la cuenta del token con todos sus rollos y fotos. No se puede deshacer.</summary>
+    [Authorize]
+    [HttpDelete("yo")]
+    public async Task<IActionResult> EliminarCuenta()
+    {
+        var id = User.ObtenerUsuarioId();
+        await cuentas.EliminarAsync(id);
+        log.LogInformation("Cuenta {UsuarioId} eliminada por su dueño.", id);
+        return NoContent();
     }
 
     private AuthRespuesta CrearRespuesta(Usuario usuario)

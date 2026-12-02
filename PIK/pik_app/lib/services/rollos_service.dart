@@ -33,6 +33,9 @@ class RollosService {
     return Rollo.fromJson(json);
   }
 
+  /// Elimina el rollo con todas sus fotos (en cualquier estado). No se puede deshacer.
+  Future<void> eliminar(String rolloId) => _api.delete('/api/rollos/$rolloId');
+
   Future<Rollo> cerrar(String rolloId) async {
     final json = await _api.post('/api/rollos/$rolloId/cerrar') as Map<String, dynamic>;
     return Rollo.fromJson(json);

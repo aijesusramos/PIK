@@ -1,0 +1,72 @@
+Pik.Api/
+│
+├── Program.cs ................ Punto de entrada. Arma toda la API: base SQLite (+ migra sola
+│                               al arrancar), JWT, CORS, límites de peticiones (429), app web
+│                               estática y el orden del pipeline:
+│                               HTTPS → AppWeb → CORS → Auth → RateLimiter → Authorization → Controllers
+│
+├── Controllers/ .............. "La puerta": reciben HTTP, sacan el usuario del JWT, llaman al
+│   │                           servicio y traducen errores (409, 404, 423...). Casi sin lógica.
+│   ├── AuthController.cs ..... POST /api/auth/google (token de Google → nuestro JWT),
+│   │                           GET /api/auth/yo, DELETE /api/auth/yo (eliminar cuenta)
+│   ├── RollosController.cs ... Crear, listar, ver, renombrar (PATCH), cerrar y eliminar rollos
+│   └── FotosController.cs .... Subir foto (original + revelada), listar fotos del rollo y
+│                               descargar el archivo (423 Locked si aún no se revela)
+│
+├── Services/ ................. "El cerebro": reglas de negocio y piezas reutilizables
+│   ├── RolloService.cs ....... LA clase más importante: 1 activo / 2 revelando / cola,
+│   │                           cuota de 1 GB, cerrar, eliminar, avanzar la cola de revelado
+│   ├── ReveladoWorker.cs ..... Tarea en segundo plano (cada 30 s): termina revelados
+│   │                           vencidos, crea la Notificacion y avanza la cola
+│   ├── CuentasService.cs ..... Login con Google: buscar por GoogleId → vincular por correo
+│   │                           verificado → crear con nombre automático. Eliminar cuenta.
+│   ├── ValidadorGoogle.cs .... Le pregunta a Google si el ID token es auténtico (firma, aud...)
+│   ├── TokenService.cs ....... Genera nuestro JWT (24 h) y lee el usuario (sub) de él
+│   ├── AlmacenamientoFotos.cs  Guarda/lee/borra archivos en disco (AlmacenamientoLocal) y
+│   │                           define la interfaz IAlmacenamientoFotos y RutasFotos
+│   ├── AlmacenamientoCifrado.cs Decorador: cifra con AES-256-GCM al guardar y descifra al
+│   │                           leer. Los demás servicios no saben que existe.
+│   ├── AppWeb.cs ............. Sirve la app Flutter web (carpeta app_web/) desde la misma API
+│   └── LimitesOptions.cs ..... Configuración del rate limiting (global, login, subida)
+│
+├── Models/ ................... "Qué existe": las tablas y las reglas fijas
+│   ├── Entidades.cs .......... Usuario, Rollo, Foto, Dispositivo, Notificacion
+│   ├── Enums.cs .............. EstadoRollo (Activo, EnCola...), FiltroRollo, etc.
+│   └── ReglasRollo.cs ........ Constantes: máx. 1 activo, 2 revelando, horas por capacidad
+│
+├── Data/
+│   └── PikDbContext.cs ....... Conexión EF Core ↔ SQLite: relaciones, borrado en cascada y
+│                               convertidores para que las fechas lleguen como UTC
+│
+├── Migrations/ ............... Historial de cambios de la base (los genera `dotnet ef`)
+│   ├── ..._Initial.cs ........ Tablas iniciales
+│   ├── ..._TituloRollo.cs .... Agrega Titulo y numera los rollos existentes
+│   ├── ..._FotoRevelada.cs ... Agrega la segunda copia (revelada) de cada foto
+│   ├── ..._LoginGoogle.cs .... GoogleId único y quita PasswordHash
+│   └── PikDbContextModelSnapshot.cs  Foto del modelo actual (EF lo usa para comparar)
+│
+├── Contracts/
+│   └── Dtos.cs ............... "Qué sale": records que se envían/reciben como JSON.
+│                               Nunca se exponen las entidades directamente.
+│
+├── Properties/launchSettings.json  Perfil "http" → http://localhost:5292
+├── appsettings.json .......... Configuración (sin secretos): Google ClientIds, Jwt, cuota,
+│                               límites, revelado. Las claves van en user-secrets / variables.
+├── Pik.Api.csproj ............ Paquetes NuGet y cómo se incluye app_web/ al publicar
+├── Pik.Api.http .............. Peticiones de prueba manual (desde VS Code)
+└── .gitignore ................ Ignora pik.db, almacenamiento/, app_web/, bin/, obj/...
+
+(no están en git, se generan al correr)
+├── pik.db .................... La base SQLite
+└── almacenamiento/fotos/{usuario}/{rollo}/{foto}.jpg  y  {foto}_revelada.jpg  (cifradas)
+
+Pik.Api.Tests/ (41 pruebas, xUnit)
+├── FabricaPik.cs ............. Levanta la API completa con base y carpeta temporales
+├── FabricasEspeciales.cs ..... Variantes: pocos logins/min, modo Production
+├── Configuracion.cs .......... Desactiva el paralelismo (variables de entorno globales)
+├── Ayudas.cs ................. Atajos: entrar, crear rollo, subir foto, cerrar
+├── AuthGoogleTests.cs ........ Crear/vincular cuentas, 409, nombres automáticos
+├── ValidadorGoogleTests.cs ... Rechaza un token falsificado (necesita internet)
+├── CifradoFotosTests.cs ...... En disco no hay JPEG, archivo alterado → falla, etc.
+├── EliminarTests.cs .......... Borrar rollo/cuenta, la cola avanza, token deja de servir
+└── ProduccionTests.cs ........ App web, CORS cerrado, cuota, y LimitesTests (429)

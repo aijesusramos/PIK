@@ -30,7 +30,18 @@ public class FabricaPik : WebApplicationFactory<Program>
         // Fotos en una carpeta temporal (nunca en Pik.Api/almacenamiento) y una clave de prueba.
         Environment.SetEnvironmentVariable("Almacenamiento__RutaFotos", RutaFotos);
         Environment.SetEnvironmentVariable("Almacenamiento__ClaveCifrado", ClavePrueba);
+        Environment.SetEnvironmentVariable("Almacenamiento__CuotaMegasPorUsuario", "1024");
+        // Límites muy altos: las pruebas hacen muchas peticiones seguidas desde la misma "IP".
+        Environment.SetEnvironmentVariable("Limites__PeticionesPorMinuto", "100000");
+        Environment.SetEnvironmentVariable("Limites__LoginsPorMinuto", "100000");
+        Environment.SetEnvironmentVariable("Limites__FotosPorMinuto", "100000");
+        // Sin app web ni orígenes CORS (las variantes de abajo los cambian).
+        Environment.SetEnvironmentVariable("AppWeb__Ruta", Path.Combine(Path.GetTempPath(), "pik_sin_app_web"));
+        Environment.SetEnvironmentVariable("Cors__Origenes__0", null);
     }
+
+    /// <summary>"Development" (como al programar) o "Production" (como en el servidor).</summary>
+    protected virtual string Entorno => "Development";
 
     /// <summary>32 bytes fijos en Base64, solo para pruebas.</summary>
     public const string ClavePrueba = "cHJ1ZWJhcy1waWstY2xhdmUtZGUtMzItYnl0ZXMhISE=";
@@ -40,7 +51,7 @@ public class FabricaPik : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Development");
+        builder.UseEnvironment(Entorno);
         builder.ConfigureTestServices(servicios =>
         {
             servicios.RemoveAll<IValidadorGoogle>();

@@ -18,4 +18,12 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.*" />
   </ItemGroup>
 
+  <!-- La app web (flutter build web, la copia publicar.ps1) va dentro de la publicación.
+       Solo se copia al publicar, no al compilar. -->
+  <ItemGroup>
+    <!-- El SDK web ya incluye los .json como Content: se quitan y se agregan una sola vez. -->
+    <Content Remove="app_web\**" />
+    <Content Include="app_web\**" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

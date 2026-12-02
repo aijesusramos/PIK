@@ -82,6 +82,15 @@ class MisRollos extends ChangeNotifier {
     return renombrado;
   }
 
+  /// Elimina el rollo. Si se estaba revelando, el siguiente de la cola empieza en el
+  /// servidor: se recarga la lista para verlo.
+  Future<void> eliminar(Rollo rollo) async {
+    await _servicio.eliminar(rollo.id);
+    rollos = rollos.where((r) => r.id != rollo.id).toList();
+    _avisar();
+    if (rollo.estado == EstadoRollo.revelando) await cargar();
+  }
+
   /// Reemplaza un rollo con su versión más reciente (p. ej. tras subir una foto).
   void actualizar(Rollo rollo) {
     final i = rollos.indexWhere((r) => r.id == rollo.id);

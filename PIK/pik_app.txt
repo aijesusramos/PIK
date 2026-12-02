@@ -1,0 +1,87 @@
+pik_app/
+│
+├── pubspec.yaml .............. Paquetes, assets, fuentes y el shader registrados
+│
+├── lib/
+│   ├── main.dart ............. Arranca la app: carga PikEngine, crea AuthService y decide
+│   │                           entre login o InicioScreen
+│   ├── main_lab.dart ......... Entrada alternativa del laboratorio de filtros (temporal)
+│   ├── config.dart ........... URL de la API (--dart-define=API_URL) y Client IDs de Google
+│   ├── theme.dart ............ Colores (ámbar, metal, panel, grafito) y fuentes
+│   │
+│   ├── api/
+│   │   └── api_client.dart ... ÚNICO punto que hace HTTP: agrega el JWT y convierte los
+│   │                           errores en ApiException(statusCode, mensaje)
+│   │
+│   ├── models/
+│   │   └── modelos.dart ...... Espejo de los DTOs de la API (Rollo, Foto, enums...)
+│   │
+│   ├── services/ ............. Lógica y estado (sin interfaz)
+│   │   ├── auth_service.dart . Sesión: entrar con Google, cerrar sesión, eliminar cuenta;
+│   │   │                       guarda NUESTRO JWT en almacenamiento seguro
+│   │   ├── inicio_google.dart  Envuelve google_sign_in (obtiene el ID token de Google)
+│   │   ├── mis_rollos.dart ... Estado compartido: lista de rollos + rollo activo; refresca
+│   │   │                       cada 30 s; crear/cerrar/renombrar/eliminar
+│   │   ├── rollos_service.dart Llamadas a /api/rollos
+│   │   ├── fotos_service.dart  Subir (original + revelada + id), descargar, CacheImagenes
+│   │   ├── revelador.dart .... Une filtro del rollo → preset del motor y revela la foto
+│   │   ├── guardar_foto.dart ........ Export condicional que elige uno de estos dos:
+│   │   ├── guardar_foto_web.dart .... Descarga con <a download> + Blob
+│   │   └── guardar_foto_movil.dart .. Guarda en la galería del teléfono (paquete gal)
+│   │
+│   ├── engine/ ............... Motor de revelado propio (GPU)
+│   │   ├── pik_engine.dart ... Decodifica → halation en 2 pases → shader → JPEG
+│   │   ├── film_preset.dart .. FilmFilter {original, bw, redBlue} y sus parámetros
+│   │   └── semilla.dart ...... Semilla del grano a partir del GUID (mismo grano siempre)
+│   │
+│   ├── fotos/ ................ Manejo de la captura en bruto
+│   │   ├── preparar_foto.dart  Endereza por EXIF, reduce a 1920 px, quita GPS/EXIF
+│   │   ├── borrar_captura.dart ...... Export condicional:
+│   │   ├── borrar_captura_movil.dart  borra el archivo temporal que deja la cámara
+│   │   └── borrar_captura_web.dart .. libera la URL blob:
+│   │
+│   ├── screens/ .............. Pantallas completas
+│   │   ├── login_screen.dart .... Cuerpo metálico + botón de Google
+│   │   ├── inicio_screen.dart ... PageView: [Cámara] ⇄ deslizar ⇄ [Mis rollos]; crea MisRollos
+│   │   ├── camara_screen.dart ... Visor, obturador y flujo capturar → revelar → subir
+│   │   ├── rollos_screen.dart ... "Cuarto oscuro" (revelando/en cola) + "Revelados"
+│   │   ├── nuevo_rollo_screen.dart  Elegir filtro → capacidad → título
+│   │   ├── galeria_screen.dart .. Cuadrícula de fotos de un rollo revelado
+│   │   └── visor_foto_screen.dart Foto a pantalla completa, zoom, descargar
+│   │
+│   ├── widgets/ .............. Piezas visuales reutilizables
+│   │   ├── cuerpo_camara.dart ... CuerpoMetalico, PanelHundido, TextoGrabado, ReticulaVisor
+│   │   ├── panel_rollo.dart ..... Hoja con info del rollo: terminar, renombrar, eliminar
+│   │   ├── tarjeta_rollo.dart ... IconoRollo (el PNG según el filtro)
+│   │   ├── imagen_protegida.dart  Muestra imágenes bajadas con JWT (Image.memory)
+│   │   ├── boton_google.dart .......... Export condicional:
+│   │   ├── boton_google_web.dart ...... botón oficial de Google (obligatorio en web)
+│   │   └── boton_google_movil.dart .... botón propio (Android/iOS)
+│   │
+│   ├── utils/
+│   │   └── formato.dart ...... "2h 05m", "24 NOV 2026", fechas
+│   │
+│   └── debug/
+│       └── laboratorio_screen.dart  Probar filtros sin esperar el revelado (temporal)
+│
+├── shaders/
+│   └── pik_develop.frag ...... Shader GPU: LUT de color + halation + grano
+│
+├── assets/
+│   ├── luts/ ................. LUTs que usa la app (PNG 1089×33 + .cube), uno por filtro
+│   ├── lut/ .................. ⚠ Copia vieja: no está en pubspec.yaml y nadie la usa
+│   ├── rollos/ ............... Iconos de rollo (original, blanco_negro, red_blue, vacio)
+│   ├── iconos/ ............... galeria.png, camara.png
+│   ├── texturas/metal.png .... Metal cepillado que se repite como fondo
+│   └── fuentes/ .............. Archivo y ArchivoExpanded (.ttf por peso) + licencia OFL
+│
+├── tools/ (Python, no son parte de la app)
+│   ├── generate_lut.py ....... Define el "look" de cada filtro y genera assets/luts/
+│   └── preview.py ............ Réplica del shader para ajustar filtros en la compu
+│
+└── test/ (47 pruebas, flutter test)
+    ├── widget_test, auth_google_test, eliminar_y_config_test ... sesión y configuración
+    ├── mis_rollos_test, rollos_screen_test ..................... estado y pantalla de rollos
+    ├── fotos_service_test, galeria_test ........................ subida, descarga y caché
+    ├── pik_engine_test, revelado_rollos_test ................... motor, semilla, Revelador
+    └── borrar_captura_test, icono_rollo_test ................... privacidad y assets

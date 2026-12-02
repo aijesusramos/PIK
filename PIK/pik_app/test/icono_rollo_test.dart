@@ -21,7 +21,11 @@ void main() {
 
   test('Los demás assets de la cámara existen (nombres en minúsculas: Android y web distinguen)',
       () async {
-    for (final ruta in ['assets/iconos/galeria.png', 'assets/texturas/metal.png']) {
+    for (final ruta in [
+      'assets/iconos/galeria.png',
+      'assets/iconos/logo.png',
+      'assets/texturas/metal.png',
+    ]) {
       final datos = await rootBundle.load(ruta);
       expect(datos.lengthInBytes, greaterThan(0), reason: ruta);
     }

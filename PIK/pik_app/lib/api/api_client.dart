@@ -79,6 +79,11 @@ class ApiClient {
     return _procesar(respuesta);
   }
 
+  Future<void> delete(String ruta) async {
+    final respuesta = await _enviar(() => _client.delete(_uri(ruta), headers: _headers(json: false)));
+    _procesar(respuesta);
+  }
+
   /// Sube archivos con multipart/form-data (como un formulario HTML con <input type=file>).
   /// [campos] son los demás valores del formulario. Las fotos pueden tardar más, por eso
   /// el tiempo de espera es mayor que en las demás peticiones.
@@ -105,7 +110,7 @@ class ApiClient {
   }
 
   Uri _uri(String ruta, [Map<String, String>? query]) {
-    final uri = Uri.parse('${Config.apiUrl}$ruta');
+    final uri = Uri.parse('${Config.urlApi}$ruta');
     return query == null ? uri : uri.replace(queryParameters: query);
   }
 
@@ -125,7 +130,7 @@ class ApiClient {
     } catch (_) {
       throw ApiException(
         0,
-        'No se pudo conectar con el servidor. ¿Está corriendo la API en ${Config.apiUrl}?',
+        'No se pudo conectar con el servidor. ¿Está corriendo la API en ${Config.urlApi}?',
       );
     }
   }

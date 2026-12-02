@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Pik.Api.Contracts;
 using Pik.Api.Data;
@@ -30,6 +31,7 @@ public class FotosController(
     /// foto ya guardada (200) en lugar de duplicarla.
     /// </summary>
     [HttpPost("api/rollos/{rolloId:guid}/fotos")]
+    [EnableRateLimiting(LimitesOptions.Subida)]
     [RequestSizeLimit(2 * TamanoMaximoBytes + 2 * 1024 * 1024)] // dos fotos + campos
     public async Task<ActionResult<FotoSubidaRespuesta>> Subir(Guid rolloId, [FromForm] SubirFotoSolicitud solicitud)
     {

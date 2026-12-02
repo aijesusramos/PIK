@@ -18,6 +18,9 @@ public interface IAlmacenamientoFotos
     Stream AbrirLectura(string rutaRelativa);
 
     void Eliminar(string rutaRelativa);
+
+    /// <summary>Borra TODAS las fotos de un usuario (al eliminar su cuenta).</summary>
+    void EliminarUsuario(Guid usuarioId);
 }
 
 public class AlmacenamientoOptions
@@ -31,6 +34,13 @@ public class AlmacenamientoOptions
     /// con la variable de entorno Almacenamiento__ClaveCifrado (o un gestor de secretos).
     /// </summary>
     public string? ClaveCifrado { get; set; }
+
+    /// <summary>
+    /// Espacio máximo por usuario, en MB (original + revelada de todas sus fotos).
+    /// Cada foto ocupa ~1-2 MB entre las dos versiones: 1024 MB ≈ 500-1000 fotos.
+    /// 0 = sin límite.
+    /// </summary>
+    public double CuotaMegasPorUsuario { get; set; } = 1024;
 }
 
 /// <summary>Formato de las rutas de las fotos (lo comparten el almacenamiento y el cifrado).</summary>
@@ -77,6 +87,13 @@ public class AlmacenamientoLocal : IAlmacenamientoFotos
     {
         var completa = RutaCompleta(rutaRelativa);
         if (File.Exists(completa)) File.Delete(completa);
+    }
+
+    public void EliminarUsuario(Guid usuarioId)
+    {
+        // RutaCompleta impide salir de la carpeta de fotos (el id es un Guid, pero por si acaso).
+        var carpeta = RutaCompleta(usuarioId.ToString());
+        if (Directory.Exists(carpeta)) Directory.Delete(carpeta, recursive: true);
     }
 
     /// <summary>Convierte la ruta relativa en absoluta e impide salir de la carpeta de fotos.</summary>

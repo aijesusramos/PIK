@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../api/api_client.dart';
 import '../models/modelos.dart';
 import '../services/auth_service.dart';
 import '../services/mis_rollos.dart';
@@ -65,6 +66,22 @@ class _RollosScreenState extends State<RollosScreen> {
     }
   }
 
+  /// Pide escribir ELIMINAR (no basta un toque: borra todo y no se puede deshacer).
+  Future<void> _eliminarCuenta() async {
+    final auth = context.read<AuthService>();
+    final mensajes = ScaffoldMessenger.of(context);
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _DialogoEliminarCuenta(),
+    );
+    if (confirmado != true) return;
+    try {
+      await auth.eliminarCuenta(); // al cerrar la sesión, main.dart muestra el login
+    } on ApiException catch (e) {
+      mensajes.showSnackBar(SnackBar(content: Text(e.mensaje)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final misRollos = context.watch<MisRollos>();
@@ -121,6 +138,7 @@ class _RollosScreenState extends State<RollosScreen> {
               icon: const Icon(Icons.more_vert, color: colorGrafito),
               onSelected: (opcion) {
                 if (opcion == 'salir') context.read<AuthService>().cerrarSesion();
+                if (opcion == 'eliminar') _eliminarCuenta();
               },
               itemBuilder: (_) => [
                 PopupMenuItem(
@@ -133,6 +151,15 @@ class _RollosScreenState extends State<RollosScreen> {
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(Icons.logout),
                     title: Text('Cerrar sesión'),
+                  ),
+                ),
+                const PopupMenuDivider(),
+                const PopupMenuItem(
+                  value: 'eliminar',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.person_remove_outlined),
+                    title: Text('Eliminar mi cuenta'),
                   ),
                 ),
               ],
@@ -233,6 +260,60 @@ class _RollosScreenState extends State<RollosScreen> {
                     onLongPress: () => mostrarPanelRollo(context, misRollos, revelados[i]),
                   ),
                 ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DialogoEliminarCuenta extends StatefulWidget {
+  const _DialogoEliminarCuenta();
+
+  @override
+  State<_DialogoEliminarCuenta> createState() => _DialogoEliminarCuentaState();
+}
+
+class _DialogoEliminarCuentaState extends State<_DialogoEliminarCuenta> {
+  static const _palabra = 'ELIMINAR';
+  final _texto = TextEditingController();
+
+  @override
+  void dispose() {
+    _texto.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    final listo = _texto.text.trim().toUpperCase() == _palabra;
+    return AlertDialog(
+      title: const Text('¿Eliminar tu cuenta?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Se borrarán todos tus rollos y fotos, también los que se están revelando. '
+            'No se puede deshacer.\n\nSi después vuelves a entrar con Google, empezarás '
+            'con una cuenta vacía.',
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _texto,
+            autofocus: true,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(labelText: 'Escribe $_palabra para confirmar'),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: esquema.error, foregroundColor: esquema.onError),
+          onPressed: listo ? () => Navigator.pop(context, true) : null,
+          child: const Text('Eliminar todo'),
         ),
       ],
     );

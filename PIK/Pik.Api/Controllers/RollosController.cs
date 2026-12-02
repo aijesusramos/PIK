@@ -95,6 +95,18 @@ public class RollosController(PikDbContext db, RolloService rollos) : Controller
         return Ok(RolloRespuesta.Desde(rollo, fotos));
     }
 
+    /// <summary>Elimina el rollo y todas sus fotos (en cualquier estado). No se puede deshacer.</summary>
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        var usuarioId = User.ObtenerUsuarioId();
+        var rollo = await db.Rollos.FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == usuarioId);
+        if (rollo is null) return NotFound(new ErrorRespuesta("Rollo no encontrado."));
+
+        await rollos.EliminarAsync(rollo);
+        return NoContent();
+    }
+
     /// <summary>Cierre manual: el rollo pasa a Revelando, o a En cola si ya hay 2 revelándose.</summary>
     [HttpPost("{id:guid}/cerrar")]
     public async Task<ActionResult<RolloRespuesta>> Cerrar(Guid id)
